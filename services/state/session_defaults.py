@@ -17,7 +17,7 @@ def initial_session_defaults():
 
         # Workout plan (set before starting)
         "workout_started": False,
-        "plan_exercise": "Choose your exercise",
+        "plan_exercise": "Squats",
         "plan_sets": 1,
         "plan_reps": 10,
 

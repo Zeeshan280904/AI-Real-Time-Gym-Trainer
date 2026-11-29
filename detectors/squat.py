@@ -1,6 +1,6 @@
 from core.base_exercise import BaseExercise
 
-class SquatDetectors(BaseExercise):
+class SquatDetector(BaseExercise):
     DOWN_THRESHOLD = 100   
     UP_THRESHOLD = 160     
     MIN_VISIBILITY = 0.7

@@ -5,11 +5,16 @@ from services.state.session_defaults import initial_session_defaults
 from services.config.workout_config import EXERCISE_OPTIONS
 import os 
 from services.ui.style_loader import load_css, inject_local_font, inject_webrtc_styles
+from services.persistence.exercise_repository import init_db
 from streamlit_webrtc import webrtc_streamer, WebRtcMode
 import time
 from services.vision.exercise_video_processor import VideoProcessorClass
 from services.tracking.metrics import sync_metrics_update
 from services.persistence.exercise_repository import get_users_exercises
+from google import genai
+from services.coaching.llm import LLMCoach
+from services.coaching.tts import TextToSpeech
+from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
 
 def main():
     st.set_page_config(
@@ -22,12 +27,28 @@ def main():
     load_css(os.path.join(os.getcwd(), "static", "style.css"))
     inject_local_font(os.path.join(os.getcwd(), "static", "AdobeClean.otf"), "AdobeClean")
 
+    init_db()
+
     if not render_login_wall():
         return
 
     initial_session_defaults()
 
-    workout_started = st.session_state.get('workout_started')
+    if "voice_pipeline" not in st.session_state:
+        try:
+            api_key = os.environ.get("GEMINI_API_KEY", "")
+
+            if not api_key and hasattr(st, "secrets") and "GEMINI_API_KEY" in st.secrets:
+                api_key = st.secrets["GEMINI_API_KEY"]
+            
+            genai_client = genai(api_key=api_key)
+            llm_coach = LLMCoach(genai_client)
+            tts = TextToSpeech()
+            st.session_state.voice_pipeline = VoicePipeline(llm_coach, tts)
+        except Exception as e:
+            st.session_state.voice_pipeline = None
+    
+    workout_started = st.session_state.get('workout_started', False)
 
     with st.sidebar:
         st.title("Apna AI Coach")
@@ -57,14 +78,25 @@ def main():
                 st.session_state.workout_started = True
                 st.session_state.set_cycle_started_at = time.time()
                 st.session_state.last_saved_sets_completed = 0
+
+                if st.session_state.voice_pipeline:
+                    result = st.session_state.voice_pipeline.process_event(
+                        event="workout_started",
+                        exercise=plan_exercise,
+                        metrics={}
+                    )
+                    
+                    if result:
+                        st.session_state.audio_to_play, st.session_state.coach_feedback = result
+
                 st.session_state.last_notified_sets_completed = 0
                 st.session_state.last_notified_workout_complete = False
                 st.rerun()
         
         else:
-            exercise = st.session_state.get("plan_exercise")
-            sets = st.session_state.get('plan_sets')
-            reps = st.session_state.get('plan_reps')
+            exercise = st.session_state.get("exercise_type")
+            sets = st.session_state.get('target_sets')
+            reps = st.session_state.get('reps_per_set')
 
             st.info(f"**{exercise}** -- {sets} sets / {reps} reps")
             end_session_button = st.button("End Workout", width='stretch', key="end_session_button")
@@ -123,6 +155,13 @@ def main():
     st.title("AI Real-Time Gym Trainer")       
     st.markdown("#### Real-time pose detection with proactive AI Voice Coaching")
 
+    if st.session_state.get("audio_to_play"):
+        autoplay_audio(st.session_state.audio_to_play)
+
+    if st.session_state.get("coach_feedback"):
+        st.markdown("")
+        st.success(f"🤖 **Coach:** {st.session_state.coach_feedback}")
+    
     if not workout_started:
         st.markdown(
             """

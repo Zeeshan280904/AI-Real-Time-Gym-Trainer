@@ -23,7 +23,7 @@ class LLMCoach:
             messages=messages
         )
 
-        text = response.choice[0].message.text.strip()
+        text = response.choices[0].message.text.strip()
 
         self.history.append({"role": "assistant", "content": text})
 

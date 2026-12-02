@@ -4,6 +4,7 @@ from services.auth.login_wall import render_login_wall
 from services.state.session_defaults import initial_session_defaults
 from services.config.workout_config import EXERCISE_OPTIONS
 import os 
+from datetime import datetime
 from services.ui.style_loader import load_css, inject_local_font, inject_webrtc_styles
 from services.persistence.exercise_repository import init_db
 from streamlit_webrtc import webrtc_streamer, WebRtcMode
@@ -67,35 +68,68 @@ def main():
         if not workout_started:
             plan_exercise = st.selectbox("Exercise", options=EXERCISE_OPTIONS, key="plan_exercise")
 
-            plan_sets = st.number_input("Sets", min_value=0, max_value=50, key="plan_sets", step=1)
+            plan_sets = st.number_input("Sets", min_value=1, max_value=50, key="plan_sets", step=1)
 
-            plan_reps = st.number_input("Reps per Set", min_value=0, max_value=50, key="plan_reps", step=1)
+            plan_reps = st.number_input("Reps per Set", min_value=1, max_value=50, key="plan_reps", step=1)
 
             st.markdown("")
 
             start_session_button = st.button("Start Session", width='stretch', key="start_session_button")
             if start_session_button:
+                st.session_state.reset_video_processor = True
                 st.session_state.exercise_type = plan_exercise
                 st.session_state.target_sets = int(plan_sets)
                 st.session_state.reps_per_set = int(plan_reps)
-                st.session_state.reps = 0
-                st.session_state.workout_started = True
-                st.session_state.set_cycle_started_at = time.time()
-                st.session_state.last_saved_sets_completed = 0
+
+                # Reset all workout-specific state from any previous session.
+                st.session_state.update(
+                    {
+                        "reps": 0,
+                        "sets_completed": 0,
+                        "current_set_reps": 0,
+                        "workout_complete": False,
+
+                        "last_saved_sets_completed": 0,
+                        "last_notified_sets_completed": 0,
+                        "last_notified_workout_complete": False,
+                        "set_cycle_started_at": time.time(),
+
+                        "knee_angle": 0,
+                        "back_angle": 0,
+                        "elbow_angle": 0,
+                        "front_knee_angle": 0,
+                        "torso_angle": 0,
+
+                        "depth_status": "N/A",
+                        "body_alignment": "N/A",
+                        "hip_status": "N/A",
+                        "shoulder_status": "N/A",
+                        "swing_status": "N/A",
+                        "extension_status": "N/A",
+                        "back_arch_status": "N/A",
+                        "balance_status": "N/A",
+
+                        "audio_to_play": None,
+                        "coach_feedback": None,
+                        "workout_started": True,
+                    }
+                )
 
                 if st.session_state.voice_pipeline:
                     result = st.session_state.voice_pipeline.process_event(
                         event="workout_started",
                         exercise=plan_exercise,
-                        metrics={}
+                        metrics={},
                     )
-                    
-                    if result:
-                        st.session_state.audio_to_play, st.session_state.coach_feedback = result
 
-                st.session_state.last_notified_sets_completed = 0
-                st.session_state.last_notified_workout_complete = False
+                    if result:
+                        (
+                            st.session_state.audio_to_play,
+                            st.session_state.coach_feedback,
+                        ) = result
+
                 st.rerun()
+                
         
         else:
             exercise = st.session_state.get("exercise_type")
@@ -200,6 +234,13 @@ def main():
             async_processing=True
         )
 
+        if st.session_state.get("reset_video_processor"):
+            processor = getattr(context, "video_processor", None)
+
+            if processor:
+                processor.reset_workout(st.session_state.exercise_type)
+                st.session_state.reset_video_processor = False
+
         sync_metrics_update(context)
 
         if context.state.playing:
@@ -231,7 +272,12 @@ def main():
         df = pd.DataFrame(arr)
 
         if not df.empty:
-            df['Date'] = pd.to_datetime(df["Date"]).dt.date
+            local_tz = datetime.now().astimezone().tzinfo
+            df["Date"] = (
+                pd.to_datetime(df["Date"], utc=True)
+                .dt.tz_convert(local_tz)
+                .dt.date
+            )
             agg_df = df.groupby(["Exercise", "Date"]).agg({
                 "Reps":"sum",
                 "Sets":"sum",

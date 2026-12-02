@@ -44,7 +44,15 @@ class VideoProcessorClass(VideoProcessorBase):
         }
 
         self._frame_timestamps_ms = 0
-    
+        
+    def reset_workout(self, exercise_type):
+        with self._lock:
+            self._exercise_type = exercise_type
+            self._latest_metrics = None
+
+            for detector in self._detectors.values():
+                detector.reset()
+
     def set_latest_metrics(self, metrics):
         with self._lock:
             self._latest_metrics = metrics.copy()

@@ -42,7 +42,8 @@ def sync_metrics_update(context):
     target_sets = st.session_state.get("target_sets", 0)
 
     if reps_per_set > 0 and target_sets > 0:
-        sets_completed = reps // reps_per_set
+        raw_sets_completed = reps // reps_per_set
+        sets_completed = min(raw_sets_completed, target_sets)
         current_set_reps = reps % reps_per_set
         workout_completed = sets_completed >= target_sets
     else: 
@@ -65,9 +66,11 @@ def sync_metrics_update(context):
 
         add_exercise(user_id, exercise, newly_completed * reps_per_set, newly_completed, time_taken)
 
+        event = "workout_completed" if workout_completed else "set_completed"
+        
         if st.session_state.get("voice_pipeline"):
             result = st.session_state.voice_pipeline.process_event(
-                event="set_completed",
+                event=event,
                 exercise=exercise,
                 metrics=latest_metrics,
             )

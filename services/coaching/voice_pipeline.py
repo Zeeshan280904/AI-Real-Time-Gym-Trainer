@@ -34,7 +34,7 @@ class VoicePipeline:
             if hip_status == "PIKED UP":
                 return "The user's hips are too high — lower them to form a straight line."
 
-        elif exercise == "Biceps Curls":
+        elif exercise == "Bicep Curls":
             swing = metrics.get("swing_status", "")
             shoulder = metrics.get("shoulder_status", "")
             
@@ -77,12 +77,14 @@ class VoicePipeline:
                 return None
 
 
-        text = self.llm.give_feedback(event, issue)
-        voice = self.tts.speak(text)
-
-        self.last_spoken_at = now 
-
-        return voice, text
+        try:
+            text = self.llm.give_feedback(event, issue)
+            voice = self.tts.speak(text)
+            self.last_spoken_at = now
+            return voice, text
+        except Exception as e:
+            st.error(f"Coach request failed: {e}")
+            return None
 
 def autoplay_audio(audio_bytes):
     if not audio_bytes:

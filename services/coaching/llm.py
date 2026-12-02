@@ -14,7 +14,7 @@ class LLMCoach:
             prompt += f"\nForm Issue: {issue}"
 
         response = self.client.models.generate_content(
-            model="gemini-3.6-flash-lite",
+            model="gemini-3.5-flash-lite",
             contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=self.system_prompt,

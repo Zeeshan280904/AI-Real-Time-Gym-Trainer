@@ -1,4 +1,4 @@
-EXERCISE_OPTIONS = ["Squats", "Pushups", "Bicep Curls", "Shoulder Press", "Lunges"]
+EXERCISE_OPTIONS = ["Squats", "Push-ups", "Bicep Curls", "Shoulder Press", "Lunges"]
 
 POSE_CONNECTIONS = [
     (11, 12), (11, 13), (13, 15), (12, 14), (14, 16),       # Shoulders & Arms

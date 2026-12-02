@@ -15,6 +15,9 @@ from google import genai
 from services.coaching.llm import LLMCoach
 from services.coaching.tts import TextToSpeech
 from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
+from dotenv import load_dotenv
+
+load_dotenv()
 
 def main():
     st.set_page_config(
@@ -41,12 +44,13 @@ def main():
             if not api_key and hasattr(st, "secrets") and "GEMINI_API_KEY" in st.secrets:
                 api_key = st.secrets["GEMINI_API_KEY"]
             
-            genai_client = genai(api_key=api_key)
+            genai_client = genai.Client(api_key=api_key)
             llm_coach = LLMCoach(genai_client)
             tts = TextToSpeech()
             st.session_state.voice_pipeline = VoicePipeline(llm_coach, tts)
         except Exception as e:
             st.session_state.voice_pipeline = None
+            st.error(f"Voice pipeline failed to start: {e}")
     
     workout_started = st.session_state.get('workout_started', False)
 
@@ -128,7 +132,7 @@ def main():
                 st.metric("Back Angle", f"{st.session_state.back_angle}°")
                 st.metric("Depth Status", st.session_state.depth_status)
 
-            elif exercise == "Pushups":
+            elif exercise == "Push-ups":
                 st.subheader("Push-up Metrics")
                 st.metric("Elbow Angle", f"{st.session_state.elbow_angle}°")
                 st.metric("Body Alignment", st.session_state.body_alignment)

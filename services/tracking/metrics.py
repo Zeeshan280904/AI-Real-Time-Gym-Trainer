@@ -49,7 +49,7 @@ def sync_metrics_update(context):
 
     st.session_state.sets_completed = sets_completed
     st.session_state.current_set_reps = current_set_reps
-    st.session_state.workout_completed = workout_completed
+    st.session_state.workout_complete = workout_completed
 
     last_saved_sets = st.session_state.get("last_saved_sets_completed", 0)
 
@@ -72,7 +72,7 @@ def sync_metrics_update(context):
             if result:
                 st.session_state.audio_to_play, st.session_state.coach_feedback = result
         
-        st.session_state.set_cycle_started_a = now_ts 
+        st.session_state.set_cycle_started_at = now_ts 
         st.session_state.last_saved_sets_completed = sets_completed
 
     if workout_completed and not st.session_state.get("last_notified_workout_complete", False):

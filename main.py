@@ -4,6 +4,7 @@ from services.auth.login_wall import render_login_wall
 from services.state.session_defaults import initial_session_defaults
 from services.config.workout_config import EXERCISE_OPTIONS
 import os 
+import requests
 from datetime import datetime
 from services.ui.style_loader import load_css, inject_local_font, inject_webrtc_styles
 from services.persistence.exercise_repository import init_db
@@ -242,11 +243,14 @@ def main():
             unsafe_allow_html=True,
         )
     else:
+        ice_servers = get_turn_ice_servers()
         context = webrtc_streamer(
             key="exercise-analysis",
             mode=WebRtcMode.SENDRECV,
             video_processor_factory=VideoProcessorClass,
-            rtc_configuration={"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]},
+            rtc_configuration={
+                "iceServers": ice_servers
+            },
             media_stream_constraints={
                 "video": True,
                 "audio": False
@@ -307,6 +311,48 @@ def main():
             st.table(agg_df, border="horizontal")
         else:
             st.info("No workout history found.")
-    
+
+
+def get_turn_ice_servers():
+
+    # Check whether valid credentials already exist
+    expires_at = st.session_state.get("turn_expires_at")
+
+    if (
+        "turn_ice_servers" in st.session_state
+        and expires_at is not None
+        and datetime.now(timezone.utc) < expires_at - timedelta(seconds=60)
+    ):
+        return st.session_state["turn_ice_servers"]
+
+    # Get API token securely from Streamlit Secrets
+    api_token = st.secrets["TURNIX_API_TOKEN"]
+
+    # Request temporary ICE credentials from Turnix
+    response = requests.post(
+        "https://turnix.io/api/v1/credentials/ice",
+        headers={
+            "Authorization": f"Bearer {api_token}",
+            "Content-Type": "application/json"
+        },
+        json={
+            "ttl": 3600
+        },
+        timeout=10
+    )
+
+    response.raise_for_status()
+
+    data = response.json()
+
+    # Store the ICE servers in session state
+    st.session_state["turn_ice_servers"] = data["iceServers"]
+
+    # Store credential expiry time
+    st.session_state["turn_expires_at"] = datetime.fromisoformat(
+        data["expiresAt"].replace("Z", "+00:00")
+    )
+
+    return data["iceServers"]
 if __name__ == "__main__":
     main()

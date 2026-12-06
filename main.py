@@ -11,7 +11,7 @@ from streamlit_webrtc import webrtc_streamer, WebRtcMode
 import time
 from services.vision.exercise_video_processor import VideoProcessorClass
 from services.tracking.metrics import sync_metrics_update
-from services.persistence.exercise_repository import get_users_exercises
+from services.persistence.exercise_repository import get_users_exercises, add_exercise
 from google import genai
 from services.coaching.llm import LLMCoach
 from services.coaching.tts import TextToSpeech
@@ -140,7 +140,27 @@ def main():
             end_session_button = st.button("End Workout", width='stretch', key="end_session_button")
 
             if end_session_button:
-                st.session_state['workout_started'] = False
+                total_reps = st.session_state.get("reps", 0)
+                reps_per_set = st.session_state.get("reps_per_set", 0)
+                saved_sets = st.session_state.get("last_saved_sets_completed", 0)
+
+                saved_reps = saved_sets * reps_per_set
+                partial_reps = max(0, total_reps - saved_reps)
+
+                if partial_reps > 0 and not st.session_state.get("workout_complete", False):
+                    now_ts = time.time()
+                    started_at = st.session_state.get("set_cycle_started_at", now_ts)
+                    partial_time = now_ts - started_at
+
+                    add_exercise(
+                        st.session_state.get("user_id", 0),
+                        st.session_state.get("exercise_type", ""),
+                        partial_reps,
+                        0,
+                        partial_time,
+                    )
+
+                st.session_state["workout_started"] = False
                 st.rerun()
 
         if workout_started:
@@ -244,7 +264,7 @@ def main():
         sync_metrics_update(context)
 
         if context.state.playing:
-            time.sleep(0.25)
+            time.sleep(0.5)
             st.rerun()
 
         inject_webrtc_styles()

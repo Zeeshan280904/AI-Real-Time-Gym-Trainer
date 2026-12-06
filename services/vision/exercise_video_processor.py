@@ -82,7 +82,7 @@ class VideoProcessorClass(VideoProcessorBase):
                     (int(p1.x * w), int(p1.y * h)),
                     (int(p2.x * w), int(p2.y * h)),
                     (0, 255, 0),
-                    8
+                    3
                 )
         
         for lm in landmarks:
@@ -90,7 +90,7 @@ class VideoProcessorClass(VideoProcessorBase):
                 cv2.circle(
                     img, 
                     (int(lm.x * w), int(lm.y * h)),
-                    8,
+                    4,
                     (255, 0, 0),
                     -1
                 )
@@ -101,9 +101,9 @@ class VideoProcessorClass(VideoProcessorBase):
             "NO POSE DETECTED",
             (30, 50),
             cv2.FONT_HERSHEY_SIMPLEX,
-            1,
+            0.55,
             (0, 255, 0),
-            2,
+            1,
             cv2.LINE_AA,
         )
 
@@ -112,9 +112,9 @@ class VideoProcessorClass(VideoProcessorBase):
             "PLEASE FACE THE CAMERA",
             (30, 100),
             cv2.FONT_HERSHEY_SIMPLEX,
-            1,
+            0.55,
             (0, 255, 0),
-            2,
+            1,
             cv2.LINE_AA,
         )
 
@@ -139,9 +139,9 @@ class VideoProcessorClass(VideoProcessorBase):
             f"DEPTH: {metrics['depth_status']}",
             (20, h - 20),
             cv2.FONT_HERSHEY_SIMPLEX,
-            1,
+            0.55,
             (0, 255, 0),
-            2,
+            1,
         )
     
     def _draw_pushup_overlays(self, img, metrics):
@@ -152,9 +152,9 @@ class VideoProcessorClass(VideoProcessorBase):
             f"BODY: {metrics['body_alignment']} | HIP: {metrics['hip_status']}",
             (20, h - 20),
             cv2.FONT_HERSHEY_SIMPLEX,
-            1,
+            0.55,
             (0, 255, 0),
-            2,
+            1,
         )
 
     def _draw_curl_overlays(self, img, metrics):
@@ -165,9 +165,9 @@ class VideoProcessorClass(VideoProcessorBase):
             f"SWING: {metrics['swing_status']}",
             (20, h - 20),
             cv2.FONT_HERSHEY_SIMPLEX,
-            1,
+            0.55,
             (0, 255, 0),
-            2,
+            1,
         )
 
     def _draw_press_overlays(self, img, metrics):
@@ -178,9 +178,9 @@ class VideoProcessorClass(VideoProcessorBase):
             f"EXT: {metrics['extension_status']} | BACK: {metrics['back_arch_status']}",
             (20, h - 20),
             cv2.FONT_HERSHEY_SIMPLEX,
-            1,
+            0.55,
             (0, 255, 0),
-            2,
+            1,
         )
 
     def _draw_lunge_overlays(self, img, metrics):
@@ -191,9 +191,9 @@ class VideoProcessorClass(VideoProcessorBase):
             f"BALANCE: {metrics['balance_status']}",
             (20, h - 20),
             cv2.FONT_HERSHEY_SIMPLEX,
-            1,
+            0.55,
             (0, 255, 0),
-            2,
+            1,
         )
 
     def recv(self, frame):
@@ -201,10 +201,20 @@ class VideoProcessorClass(VideoProcessorBase):
             cv2.flip(frame.to_ndarray(format="bgr24"), 1),
             dtype=np.uint8
         )
+        h, w = image.shape[:2]
+        target_width = 800
+
+        if w > target_width:
+            target_height = int(h * target_width / w)
+            image = cv2.resize(
+                image,
+                (target_width, target_height),
+                interpolation=cv2.INTER_AREA,
+            ) 
 
         mp_image = mp.Image(
             image_format=mp.ImageFormat.SRGB,
-            data=cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+            data=cv2.cvtColor(image, cv2.COLOR_BGR2RGB),
         )
 
         self._frame_timestamps_ms += 30

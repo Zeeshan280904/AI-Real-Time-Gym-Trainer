@@ -24,6 +24,21 @@ def sync_metrics_update(context):
     if not latest_metrics:
         return 
 
+    pose_detected = latest_metrics.get("pose_detected", True)
+
+    if not pose_detected:
+        if st.session_state.get("voice_pipeline"):
+            result = st.session_state.voice_pipeline.process_event(
+                event="no_pose_detected",
+                exercise=exercise,
+                metrics={"issue": "No pose detected! Please step into the camera frame."},
+            )
+
+            if result:
+                st.session_state.audio_to_play, st.session_state.coach_feedback = result
+
+        return
+
     reps = latest_metrics.get("reps", 0)
     if reps is None:
         reps = 0
@@ -46,6 +61,8 @@ def sync_metrics_update(context):
         sets_completed = min(raw_sets_completed, target_sets)
         current_set_reps = reps % reps_per_set
         workout_completed = sets_completed >= target_sets
+        if workout_completed:
+            current_set_reps = 0
     else: 
         sets_completed = 0
         current_set_reps = 0
@@ -80,6 +97,9 @@ def sync_metrics_update(context):
         
         st.session_state.set_cycle_started_at = now_ts 
         st.session_state.last_saved_sets_completed = sets_completed
+        if workout_completed:
+            st.session_state["workout_started"] = False
+            st.rerun()
 
     if workout_completed and not st.session_state.get("last_notified_workout_complete", False):
         st.session_state.last_notified_workout_complete = True
@@ -93,18 +113,6 @@ def sync_metrics_update(context):
 
             if result:
                 st.session_state.audio_to_play, st.session_state.coach_feedback = result
-                
-    pose_detected = latest_metrics.get("pose_detected", True)
-    
-    if not pose_detected and st.session_state.get("voice_pipeline"):
-        result = st.session_state.voice_pipeline.process_event(
-            event="no_pose_detected",
-            exercise=exercise,
-            metrics={"issue": "No pose detected! Please step into the camera frame."},
-        )
-    
-        if result:
-            st.session_state.audio_to_play, st.session_state.coach_feedback = result
 
     if st.session_state.get("voice_pipeline"):
         result = st.session_state.voice_pipeline.process_event(

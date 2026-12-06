@@ -69,6 +69,26 @@ def inject_webrtc_styles():
                         }}
                     `;
                     doc.head.appendChild(style);
+                    const hideVideoControls = () => {{
+                        doc.querySelectorAll('video').forEach((video) => {{
+                            video.controls = false;
+                            video.removeAttribute('controls');
+                            video.setAttribute(
+                                'controlsList',
+                                'nodownload nofullscreen noremoteplayback'
+                            );
+                            video.disablePictureInPicture = true;
+                        }});
+                    }};
+
+                    hideVideoControls();
+
+                    if (doc.body) {{
+                        new MutationObserver(hideVideoControls).observe(doc.body, {{
+                            childList: true,
+                            subtree: true,
+                        }});
+                    }}
                 }} catch (e) {{
                     console.warn('[patcher] could not inject:', e);
                 }}

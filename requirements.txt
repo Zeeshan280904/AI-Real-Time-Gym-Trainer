@@ -1,0 +1,10 @@
+streamlit
+streamlit-webrtc
+mediapipe
+opencv-python-headless
+numpy
+pandas
+av
+google-genai
+gTTS
+python-dotenv

@@ -4,8 +4,7 @@
 
 **AI Real-Time Gym Trainer** is a Streamlit application that uses computer vision to recognize exercise movement, count reps and sets, surface form metrics, maintain workout history, and deliver contextual AI coaching with generated voice feedback.
 
-🔗 **Live demo:** [Add your deployed app URL here](https://your-deployment-url-here)
-
+🔗 **Live demo:** https://real-time-gym-trainer.streamlit.app/
 ---
 
 ## Why this project?
